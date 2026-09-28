@@ -5,7 +5,7 @@ import {
   CheckCircle2, Upload, Send, GraduationCap, LayoutDashboard, ChevronLeft,
   ChevronRight, Award, BookOpen, Copy, Bell, AlertTriangle, Check, X,
   Timer, Shield, LogOut, Lock, KeyRound, RefreshCw, Settings as SettingsIcon,
-  Download
+  Download, Pencil
 } from "lucide-react";
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
@@ -252,7 +252,6 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(null), 3200);
   }
 
-  // Demo data for when Supabase is empty
   const DEMO_STUDENTS = [
     { id: 'student_001', name: 'John Doe', username: 'johndoe', password: 'password123', phone: '+91 98765 43210' },
     { id: 'student_002', name: 'Jane Smith', username: 'janesmith', password: 'password456', phone: '+91 98765 43211' },
@@ -263,7 +262,6 @@ export default function App() {
     { id: 'faculty_001', name: 'Test Faculty', username: 'testfaculty', password: 'faculty123' }
   ];
 
-  // Load data from Supabase with demo fallback
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -284,7 +282,6 @@ export default function App() {
         const finalStudents = studentsResult.data?.length > 0 ? studentsResult.data : DEMO_STUDENTS;
         const finalFaculty = facultyResult.data?.length > 0 ? facultyResult.data : DEMO_FACULTY;
         
-        // Map Supabase results to app format
         const finalResults = resultsResult.data?.length > 0
           ? resultsResult.data.map(r => ({
               id: r.id,
@@ -299,10 +296,8 @@ export default function App() {
             }))
           : [];
         
-        // Load localStorage results as fallback
         const localResults = await loadKey(STORAGE_KEYS.results, []);
         
-        // Merge results (Supabase takes priority, but include local-only results)
         const mergedResults = [...finalResults];
         const supabaseIds = new Set(finalResults.map(r => r.id));
         localResults.forEach(r => {
@@ -338,7 +333,6 @@ export default function App() {
         setStudents(DEMO_STUDENTS);
         setFacultyAccounts(DEMO_FACULTY);
         
-        // Load from localStorage on error
         const localResults = await loadKey(STORAGE_KEYS.results, []);
         setResults(localResults);
         
@@ -458,15 +452,15 @@ export default function App() {
           {tab === "attendance" && ["admin", "faculty"].includes(currentUser.role) && (
             <AttendanceTab students={students} attendance={attendance} setAttendance={persistAttendance} showToast={showToast} />
           )}
-         {tab === "results" && (
-  <ResultsTab 
-    exams={exams} 
-    results={results} 
-    setResults={persistResults} 
-    currentUser={currentUser} 
-    showToast={showToast} 
-  />
-)}
+          {tab === "results" && (
+            <ResultsTab 
+              exams={exams} 
+              results={results} 
+              setResults={persistResults} 
+              currentUser={currentUser} 
+              showToast={showToast} 
+            />
+          )}
           {tab === "admin" && currentUser.role === "admin" && (
             <AdminPanel settings={settings} setSettings={persistSettings} adminCreds={adminCreds}
               setAdminCreds={persistAdminCreds} facultyAccounts={facultyAccounts}
@@ -588,7 +582,6 @@ function LoginScreen({ settings, adminCreds, facultyAccounts, students, onLogin,
       }
     }
 
-    // STUDENT LOGIN
     try {
       const { data, error } = await supabase
         .from('students')
@@ -1125,6 +1118,8 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
   const [totalQuestions, setTotalQuestions] = useState(10);
   const [answerKey, setAnswerKey] = useState(Array(10).fill(0));
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [editingExam, setEditingExam] = useState(null);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   function changeTotalQuestions(val) {
     const n = Math.max(1, Math.min(200, Number(val) || 1));
@@ -1151,7 +1146,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
     setUploadProgress(0);
   }
 
-  // Extract questions from PDF using pdf.js
   async function extractFromPDF(fileData) {
     try {
       console.log('📄 Extracting from PDF...');
@@ -1172,7 +1166,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
     }
   }
 
-  // Extract questions from DOC using mammoth
   async function extractFromDOC(fileData) {
     try {
       console.log('📄 Extracting from DOC...');
@@ -1184,7 +1177,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
     }
   }
 
-  // Parse questions from extracted text
   function parseQuestionsFromText(text) {
     const questions = [];
     const lines = text.split('\n');
@@ -1267,7 +1259,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
     return questions;
   }
 
-  // Handle file upload and extraction
   async function handleFileUpload(file) {
     setIsExtracting(true);
     setExtractedQuestions([]);
@@ -1333,7 +1324,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
       const id = uid();
       const scheduledAt = new Date(`${date}T${time}`).toISOString();
       
-      // Step 1: Upload file to Supabase Storage
       const filePath = `exams/${id}/${file.name}`;
       console.log('📤 Uploading file to Supabase Storage:', filePath);
       
@@ -1352,7 +1342,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
       
       console.log('✅ File uploaded successfully:', uploadData);
       
-      // Step 2: Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from('exam-files')
         .getPublicUrl(filePath);
@@ -1360,7 +1349,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
       console.log('🔗 Public URL:', publicUrl);
       setUploadProgress(70);
       
-      // Step 3: Prepare exam record with public URL
       const rec = {
         id: id,
         code: genCode(),
@@ -1378,7 +1366,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
         createdAt: new Date().toISOString()
       };
       
-      // Step 4: Save exam to Supabase
       const { data, error } = await supabase
         .from('exams')
         .insert([rec])
@@ -1393,7 +1380,6 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
         return;
       }
       
-      // Step 5: Save questions to Supabase
       const questionsData = extractedQuestions.map((q, index) => ({
         exam_id: id,
         question_number: index + 1,
@@ -1415,12 +1401,10 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
         console.log(`✅ ${questionsData.length} questions saved to database`);
       }
       
-      // Step 6: Save to localStorage
       const updatedExams = [...exams, rec];
       setExams(updatedExams);
       await saveKey(STORAGE_KEYS.exams, updatedExams);
       
-      // Set the URL for preview
       setExamPdf(id, publicUrl);
       
       setUploadProgress(100);
@@ -1451,6 +1435,69 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
     } catch (error) {
       console.error('Error removing exam:', error);
       showToast('Failed to remove exam.', 'error');
+    }
+  }
+
+  async function updateExam(examId, updates) {
+    setIsUpdating(true);
+    try {
+      console.log('✏️ Updating exam:', examId, updates);
+
+      const { data, error } = await supabase
+        .from('exams')
+        .update({
+          title: updates.title,
+          subject: updates.subject,
+          scheduledAt: updates.scheduledAt,
+          durationMins: updates.durationMins,
+          correctAnswers: updates.correctAnswers,
+        })
+        .eq('id', examId)
+        .select();
+
+      if (error) {
+        console.error('❌ Supabase update error:', error);
+        showToast('Failed to update in cloud: ' + error.message, 'error');
+        setIsUpdating(false);
+        return;
+      }
+
+      console.log('✅ Updated in Supabase:', data);
+
+      try {
+        for (let i = 0; i < updates.correctAnswers.length; i++) {
+          await supabase
+            .from('exam_questions')
+            .update({ correct_answer: updates.correctAnswers[i] })
+            .eq('exam_id', examId)
+            .eq('question_number', i + 1);
+        }
+      } catch (qErr) {
+        console.warn('⚠️ Could not update question answers:', qErr);
+      }
+
+      const updatedExams = exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              title: updates.title,
+              subject: updates.subject,
+              scheduledAt: updates.scheduledAt,
+              durationMins: updates.durationMins,
+              correctAnswers: updates.correctAnswers,
+            }
+          : e
+      );
+      setExams(updatedExams);
+      await saveKey(STORAGE_KEYS.exams, updatedExams);
+
+      showToast("✅ Exam updated successfully.", "success");
+      setEditingExam(null);
+    } catch (err) {
+      console.error('❌ Update error:', err);
+      showToast('Failed to update exam: ' + err.message, 'error');
+    } finally {
+      setIsUpdating(false);
     }
   }
 
@@ -1696,7 +1743,22 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
                     </div>
                   )}
                 </div>
-                <button className="btn btn-danger btn-sm" onClick={() => removeExam(exam.id)}><Trash2 size={13} /></button>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setEditingExam(exam)}
+                    title="Edit exam"
+                  >
+                    <Pencil size={13} /> Edit
+                  </button>
+                  <button
+                    className="btn btn-danger btn-sm"
+                    onClick={() => removeExam(exam.id)}
+                    title="Delete exam"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               </div>
 
               <div className="admit-card" style={{ marginBottom: 12 }}>
@@ -1736,6 +1798,222 @@ function ExamsTab({ exams, setExams, students, notifications, setNotifications, 
           </div>
         </div>
       )}
+
+      {editingExam && (
+        <EditExamModal
+          exam={editingExam}
+          isSaving={isUpdating}
+          onCancel={() => !isUpdating && setEditingExam(null)}
+          onSave={(updates) => updateExam(editingExam.id, updates)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------- Edit Exam Modal ---------------------------------- */
+
+function EditExamModal({ exam, onCancel, onSave, isSaving }) {
+  const [title, setTitle] = useState(exam.title || "");
+  const [subject, setSubject] = useState(exam.subject || "");
+  
+  const scheduled = exam.scheduledAt ? new Date(exam.scheduledAt) : new Date();
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const [date, setDate] = useState(
+    `${scheduled.getFullYear()}-${pad2(scheduled.getMonth() + 1)}-${pad2(scheduled.getDate())}`
+  );
+  const [time, setTime] = useState(
+    `${pad2(scheduled.getHours())}:${pad2(scheduled.getMinutes())}`
+  );
+  const [duration, setDuration] = useState(exam.durationMins || 30);
+  const [answerKey, setAnswerKey] = useState(
+    Array.isArray(exam.correctAnswers) && exam.correctAnswers.length > 0
+      ? [...exam.correctAnswers]
+      : Array(exam.totalQuestions || 10).fill(0)
+  );
+  const [error, setError] = useState("");
+
+  function updateAnswer(index, value) {
+    const next = [...answerKey];
+    next[index] = value;
+    setAnswerKey(next);
+  }
+
+  function handleSave() {
+    if (!title.trim()) { setError("Title can't be empty."); return; }
+    if (!date || !time) { setError("Please pick a date and time."); return; }
+    if (!duration || Number(duration) < 1) { setError("Duration must be at least 1 minute."); return; }
+    setError("");
+    onSave({
+      title: title.trim(),
+      subject: subject.trim(),
+      scheduledAt: new Date(`${date}T${time}`).toISOString(),
+      durationMins: Number(duration),
+      correctAnswers: answerKey,
+    });
+  }
+
+  const totalQ = exam.totalQuestions || answerKey.length || 10;
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        top: 0, left: 0, right: 0, bottom: 0,
+        background: "rgba(0,0,0,0.55)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1000,
+        padding: 20,
+      }}
+      onClick={() => !isSaving && onCancel()}
+    >
+      <div
+        className="card"
+        style={{ maxWidth: 720, width: "100%", maxHeight: "90vh", overflowY: "auto" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div>
+            <div className="font-display" style={{ fontSize: 20, fontWeight: 700 }}>
+              Edit Exam
+            </div>
+            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+              Code: <span className="font-mono" style={{ fontWeight: 600 }}>{exam.code}</span>
+            </div>
+          </div>
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={onCancel}
+            disabled={isSaving}
+            title="Close"
+          >
+            <X size={14} />
+          </button>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 12, marginBottom: 12 }}>
+          <div>
+            <label className="field-label">Title</label>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Mock Test 1" />
+          </div>
+          <div>
+            <label className="field-label">Subject</label>
+            <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Physics" />
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+          <div>
+            <label className="field-label">Date</label>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+          <div>
+            <label className="field-label">Time</label>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </div>
+          <div>
+            <label className="field-label">Duration (min)</label>
+            <input
+              type="number"
+              min="1"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="divider" />
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <div style={{ fontWeight: 600 }}>Answer Key</div>
+          <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
+            {totalQ} questions · used to auto-grade submissions
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+            gap: 10,
+            maxHeight: 260,
+            overflowY: "auto",
+            border: "1px solid var(--line)",
+            borderRadius: 8,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          {Array.from({ length: totalQ }).map((_, i) => (
+            <div key={i} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px" }}>
+              <div style={{ fontSize: 11.5, color: "var(--muted)", marginBottom: 6, fontWeight: 600 }}>
+                Question {i + 1}
+              </div>
+              <div className="ans-grid">
+                {LETTERS.map((l, oi) => (
+                  <div
+                    key={oi}
+                    className={`ans-btn ${answerKey[i] === oi ? "on" : ""}`}
+                    onClick={() => updateAnswer(i, oi)}
+                  >
+                    {l}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {exam.fileUrl && (
+          <div className="notice" style={{ marginBottom: 14 }}>
+            <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div>
+              The attached question paper <b>({exam.fileName || "file"})</b> stays the same.
+              To change the paper itself, delete this exam and create a new one.
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div
+            style={{
+              background: "rgba(178,58,72,0.1)",
+              border: "1px solid var(--danger)",
+              borderRadius: 8,
+              padding: "8px 12px",
+              color: "var(--danger)",
+              fontSize: 13,
+              marginBottom: 12,
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+          <button className="btn btn-outline" onClick={onCancel} disabled={isSaving}>
+            Cancel
+          </button>
+          <button
+            className="btn btn-primary"
+            onClick={handleSave}
+            disabled={isSaving}
+            style={{ minWidth: 160, justifyContent: "center" }}
+          >
+            {isSaving ? (
+              <>
+                <RefreshCw size={15} /> Saving…
+              </>
+            ) : (
+              <>
+                <CheckCircle2 size={15} /> Save Changes
+              </>
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1774,7 +2052,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     setShowReview(false);
   }
 
-  // Extract questions from DOC file using mammoth
   async function extractQuestionsFromFile(fileUrl, totalQuestions) {
     try {
       console.log('📄 Attempting to extract questions from file...');
@@ -2005,7 +2282,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     setAnswers({ ...answers, [qIndex]: oi }); 
   }
 
-  // ============ FIXED SUBMIT FUNCTION ============
   async function submitExam() {
     if (finished) return;
     
@@ -2043,12 +2319,10 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
       questionResults: questionResults
     };
     
-    // Save to localStorage (immediate state update)
     const updated = [...results, rec];
     setResults(updated);
     saveKey(STORAGE_KEYS.results, updated);
     
-    // ============ NEW: Save to Supabase ============
     try {
       const { data, error } = await supabase
         .from('results')
@@ -2074,7 +2348,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     } catch (error) {
       console.error('❌ Error saving result:', error);
     }
-    // ============================================
     
     setFinished(rec); 
     setStarted(false);
@@ -2102,7 +2375,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     setReviewIndex(0);
   }
 
-  // Review mode
   if (showReview && finished) {
     const pct = Math.round((finished.score / finished.total) * 100);
     const currentQuestions = questions.length > 0 ? questions : 
@@ -2287,7 +2559,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     );
   }
 
-  // MAIN EXAM VIEW - Display questions
   if (started && exam) {
     const isLast = qIndex === exam.totalQuestions - 1;
     const mm = Math.floor(secondsLeft / 60);
@@ -2444,7 +2715,6 @@ function TakeExamTab({ exams, results, setResults, examPdfUrls, currentUser, sho
     );
   }
 
-  // INITIAL EXAM SEARCH VIEW
   return (
     <div>
       <div className="page-title font-display">Take Exam</div>
@@ -2601,7 +2871,6 @@ function AttendanceTab({ students, attendance, setAttendance, showToast }) {
   );
 }
 
-
 /* ---------------------------------- Results ---------------------------------- */
 
 function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
@@ -2643,11 +2912,9 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
     setSelectedResult(null);
   };
 
-  // ============ DELETE SINGLE RESULT ============
   async function deleteResult(resultId) {
     setIsDeleting(true);
     try {
-      // Delete from Supabase
       const { error } = await supabase
         .from('results')
         .delete()
@@ -2655,12 +2922,10 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
 
       if (error) {
         console.error('❌ Supabase delete error:', error);
-        // Continue anyway to delete locally
       } else {
         console.log('✅ Deleted from Supabase:', resultId);
       }
 
-      // Delete from local state
       const updated = results.filter(r => r.id !== resultId);
       setResults(updated);
       await saveKey(STORAGE_KEYS.results, updated);
@@ -2675,7 +2940,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
     }
   }
 
-  // ============ DELETE ALL RESULTS FOR AN EXAM ============
   async function deleteAllForExam(examIdToDelete) {
     const toDelete = results.filter(r => r.examId === examIdToDelete);
     if (toDelete.length === 0) {
@@ -2685,7 +2949,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
 
     setIsDeleting(true);
     try {
-      // Delete from Supabase
       const { error } = await supabase
         .from('results')
         .delete()
@@ -2697,7 +2960,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
         console.log('✅ Bulk deleted from Supabase for exam:', examIdToDelete);
       }
 
-      // Delete from local state
       const updated = results.filter(r => r.examId !== examIdToDelete);
       setResults(updated);
       await saveKey(STORAGE_KEYS.results, updated);
@@ -2712,7 +2974,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
     }
   }
 
-  // ============ DELETE ALL RESULTS (admin only) ============
   async function deleteAllResults() {
     if (results.length === 0) {
       showToast("No results to delete.", "error");
@@ -2721,11 +2982,10 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
 
     setIsDeleting(true);
     try {
-      // Delete all from Supabase
       const { error } = await supabase
         .from('results')
         .delete()
-        .neq('id', '___never_matches___'); // Deletes all rows
+        .neq('id', '___never_matches___');
 
       if (error) {
         console.error('❌ Supabase delete-all error:', error);
@@ -2733,7 +2993,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
         console.log('✅ All results deleted from Supabase');
       }
 
-      // Clear local state
       setResults([]);
       await saveKey(STORAGE_KEYS.results, []);
 
@@ -2747,7 +3006,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
     }
   }
 
-  // ============ DETAILED VIEW ============
   if (showDetailedView && selectedResult) {
     const exam = getExamForResult(selectedResult);
     const questions = getQuestionsForExam(exam);
@@ -2905,7 +3163,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
           <ChevronLeft size={15} /> Back to Results
         </button>
 
-        {/* Delete confirmation modal */}
         {deleteConfirm && (
           <DeleteConfirmModal
             deleteConfirm={deleteConfirm}
@@ -2918,7 +3175,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
     );
   }
 
-  // ============ MAIN RESULTS LIST ============
   return (
     <div>
       <div className="page-title font-display">Results</div>
@@ -2943,7 +3199,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
 
           <div style={{ flex: 1 }} />
 
-          {/* Admin delete buttons */}
           {isAdmin && (
             <div style={{ display: "flex", gap: 8 }}>
               {examId !== "all" && (
@@ -3053,7 +3308,6 @@ function ResultsTab({ exams, results, setResults, currentUser, showToast }) {
         )}
       </div>
 
-      {/* Delete confirmation modal */}
       {deleteConfirm && (
         <DeleteConfirmModal
           deleteConfirm={deleteConfirm}
