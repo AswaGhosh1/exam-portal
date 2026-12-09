@@ -356,7 +356,8 @@
       );
     }
 
-    function LoginScreen({ onLogin, showToast, isGodRoute }) {
+        function LoginScreen({ onLogin, showToast, isGodRoute }) {
+      // If on #/god, default to admin. Otherwise, default to student.
       const [role, setRole] = useState(isGodRoute ? "admin" : "student");
       const [idField, setIdField] = useState("");
       const [password, setPassword] = useState("");
@@ -392,11 +393,13 @@
               </div>
             </div>
 
-            <div className="role-pills">
-              <div className={`role-pill ${role === "student" ? "active" : ""}`} onClick={() => setRole("student")}><CapIcon size={16}/> Student</div>
-              <div className={`role-pill ${role === "faculty" ? "active" : ""}`} onClick={() => setRole("faculty")}><UsersIcon size={16}/> Faculty</div>
-              <div className={`role-pill ${role === "admin" ? "active" : ""}`} onClick={() => setRole("admin")}><ShieldIcon size={16}/> Admin</div>
-            </div>
+            {/* ONLY show the role pills if NOT on the god route */}
+            {!isGodRoute && (
+              <div className="role-pills">
+                <div className={`role-pill ${role === "student" ? "active" : ""}`} onClick={() => setRole("student")}><CapIcon size={16}/> Student</div>
+                <div className={`role-pill ${role === "faculty" ? "active" : ""}`} onClick={() => setRole("faculty")}><UsersIcon size={16}/> Faculty</div>
+              </div>
+            )}
 
             <div style={{ marginBottom: 20 }}>
               <label className="field-label">Username</label>
@@ -413,6 +416,7 @@
         </div>
       );
     }
+
 
     function AdminTab({ faculty, setFaculty, showToast }) {
       const [name, setName] = useState("");
