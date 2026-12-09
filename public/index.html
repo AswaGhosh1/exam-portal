@@ -392,11 +392,11 @@
               </div>
             </div>
 
-            {!isGodRoute && (
-              <div className="role-pills">
-                <div className={`role-pill ${role === "student" ? "active" : ""}`} onClick={() => setRole("student")}><CapIcon size={16}/> Student</div>
-                <div className={`role-pill ${role === "faculty" ? "active" : ""}`} onClick={() => setRole("faculty")}><UsersIcon size={16}/> Faculty</div>
-              </div>
+                      <div className="role-pills">
+              <div className={`role-pill ${role === "student" ? "active" : ""}`} onClick={() => setRole("student")}><CapIcon size={16}/> Student</div>
+              <div className={`role-pill ${role === "faculty" ? "active" : ""}`} onClick={() => setRole("faculty")}><UsersIcon size={16}/> Faculty</div>
+              <div className={`role-pill ${role === "admin" ? "active" : ""}`} onClick={() => setRole("admin")}><ShieldIcon size={16}/> Admin</div>
+            </div>
             )}
 
             <div style={{ marginBottom: 20 }}>
