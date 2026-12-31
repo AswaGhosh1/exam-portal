@@ -2,6 +2,7 @@ const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -10,9 +11,31 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const db = new sqlite3.Database('./exam_portal.db', (err) => {
+// --- DATABASE PATH (Render persistent disk aware) ---
+const DB_PATH = process.env.DB_PATH || './exam_portal.db';
+
+// Ensure parent directory exists (important when DB_PATH=/var/data/exam_portal.db)
+const dbDir = path.dirname(DB_PATH);
+if (dbDir && dbDir !== '.' && !fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
+}
+
+// If the persistent disk is empty (first boot on Render), copy the bundled seed DB if present
+if (process.env.DB_PATH && !fs.existsSync(DB_PATH)) {
+  const seedPath = path.join(__dirname, 'exam_portal.db');
+  if (fs.existsSync(seedPath)) {
+    try {
+      fs.copyFileSync(seedPath, DB_PATH);
+      console.log('📦 Seeded production DB from bundled exam_portal.db');
+    } catch (e) {
+      console.warn('⚠️ Could not copy seed DB:', e.message);
+    }
+  }
+}
+
+const db = new sqlite3.Database(DB_PATH, (err) => {
   if (err) console.error('Database opening error: ', err);
-  else console.log('✅ Connected to SQLite database.');
+  else console.log('✅ Connected to SQLite database at:', DB_PATH);
 });
 
 db.serialize(() => {
