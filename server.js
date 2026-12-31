@@ -11,16 +11,13 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- DATABASE PATH (Render persistent disk aware) ---
 const DB_PATH = process.env.DB_PATH || './exam_portal.db';
 
-// Ensure parent directory exists (important when DB_PATH=/var/data/exam_portal.db)
 const dbDir = path.dirname(DB_PATH);
 if (dbDir && dbDir !== '.' && !fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
 }
 
-// If the persistent disk is empty (first boot on Render), copy the bundled seed DB if present
 if (process.env.DB_PATH && !fs.existsSync(DB_PATH)) {
   const seedPath = path.join(__dirname, 'exam_portal.db');
   if (fs.existsSync(seedPath)) {
@@ -219,7 +216,15 @@ app.get('/api/exams/:id/questions', (req, res) => {
 app.get('/api/results', (req, res) => {
   db.all("SELECT * FROM results", [], (err, rows) => {
     if (err) return res.status(500).json({ error: err.message });
-    const formatted = rows.map(r => ({ ...r, questionResults: JSON.parse(r.question_results || '[]') }));
+    const formatted = rows.map(r => ({
+      ...r,
+      examId: r.exam_id,
+      examTitle: r.exam_title,
+      studentId: r.student_id,
+      studentName: r.student_name,
+      submittedAt: r.submitted_at,
+      questionResults: JSON.parse(r.question_results || '[]')
+    }));
     res.json(formatted);
   });
 });
